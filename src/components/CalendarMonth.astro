@@ -1,0 +1,338 @@
+---
+import { TIME_ZONE } from '../lib/calendar/normalize.mjs';
+import { EVENTBRITE_PAGE_URL } from '../lib/calendar/sources.mjs';
+
+interface Props {
+  data: Awaited<ReturnType<typeof import('../lib/calendar/load.mjs').loadMonth>>;
+}
+
+const { month, prev, next, isCurrent, weeks, agenda, failed } = Astro.props.data;
+const base = import.meta.env.BASE_URL;
+const MAX_PER_CELL = 3;
+const WEEKDAYS = [
+  ['Sun', 'Sunday'], ['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'],
+  ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday'],
+];
+
+const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const labelFor = (m: { year: number; month: number }) => monthLabel.format(new Date(Date.UTC(m.year, m.month - 1, 1)));
+
+const shortTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
+const gridTime = (iso: string) => shortTime.format(new Date(iso)).replace(':00', '');
+
+const dayHeading = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const headingFor = (key: string) => dayHeading.format(new Date(`${key}T00:00:00Z`));
+
+const timeRange = (e: { start: string; end: string | null; allDay: boolean }) => {
+  if (e.allDay) return 'All day';
+  return e.end ? shortTime.formatRange(new Date(e.start), new Date(e.end)) : shortTime.format(new Date(e.start));
+};
+---
+<div class="calendar">
+  {failed.length > 0 && (
+    <div class="notice" role="status">
+      {failed.includes('eventbrite') && (
+        <p>Ticketed classes couldn't be loaded right now. See all classes on <a href={EVENTBRITE_PAGE_URL}>our Eventbrite page</a>.</p>
+      )}
+      {failed.includes('google') && (
+        <p>Some sessions of multi-day classes couldn't be loaded right now. Check each class's Eventbrite listing for its full schedule.</p>
+      )}
+    </div>
+  )}
+
+  <nav class="month-nav" aria-label="Months">
+    {prev ? (
+      <a href={`${base}${prev.path}`} rel="prev">
+        <span aria-hidden="true">&larr;</span> {labelFor(prev)}
+      </a>
+    ) : <span></span>}
+    <h2 class="month-title">{labelFor(month)}</h2>
+    {next ? (
+      <a href={`${base}${next.path}`} rel="next">
+        {labelFor(next)} <span aria-hidden="true">&rarr;</span>
+      </a>
+    ) : <span></span>}
+  </nav>
+
+  <p class="legend"><span class="tag">Members</span> marks members-only events, including all orientations.</p>
+
+  <table class="grid">
+    <caption class="sr-only">{labelFor(month)} events</caption>
+    <thead>
+      <tr>
+        {WEEKDAYS.map(([short, long]) => <th scope="col"><abbr title={long}>{short}</abbr></th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {weeks.map((week) => (
+        <tr>
+          {week.map((cell) => (
+            <td
+              class:list={['cell', { outside: !cell.inMonth, past: cell.isPast, today: cell.isToday }]}
+              aria-current={cell.isToday ? 'date' : undefined}
+            >
+              {cell.inMonth && (
+                <>
+                  <span class="day-num">{cell.day}</span>
+                  {cell.events.length > 0 && (
+                    <ul class="cell-events" role="list">
+                      {cell.events.slice(0, MAX_PER_CELL).map((e) => (
+                        <li>
+                          {e.url ? (
+                            <a href={e.url}>
+                              <span class="cell-time">{e.allDay ? 'All day' : gridTime(e.start)}</span> {e.title}
+                              {e.session && <> (Day {e.session})</>}
+                            </a>
+                          ) : (
+                            <span><span class="cell-time">{e.allDay ? 'All day' : gridTime(e.start)}</span> {e.title}{e.session && <> (Day {e.session})</>}</span>
+                          )}
+                          {e.membersOnly && <span class="tag">Members</span>}
+                        </li>
+                      ))}
+                      {cell.events.length > MAX_PER_CELL && (
+                        <li>
+                          {cell.isPast ? (
+                            <span class="more">+{cell.events.length - MAX_PER_CELL} more</span>
+                          ) : (
+                            <a class="more" href={`#day-${cell.key}`}>+{cell.events.length - MAX_PER_CELL} more</a>
+                          )}
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </>
+              )}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <section class="agenda" aria-labelledby="agenda-heading">
+    <h2 id="agenda-heading" class="agenda-title">{isCurrent ? 'Coming up this month' : `All events in ${labelFor(month)}`}</h2>
+    {agenda.length === 0 ? (
+      <p class="empty">
+        No more events scheduled this month.
+        {next && <> See <a href={`${base}${next.path}`}>{labelFor(next)}</a>.</>}
+      </p>
+    ) : (
+      agenda.map(([key, events]) => (
+        <div class="agenda-day" id={`day-${key}`}>
+          <h3><time datetime={key}>{headingFor(key)}</time></h3>
+          <ul role="list">
+            {events.map((e) => (
+              <li class="agenda-event">
+                <p class="agenda-time"><time datetime={e.start}>{timeRange(e)}</time></p>
+                <p class="agenda-name">
+                  {e.url ? <a href={e.url}>{e.title}</a> : e.title}
+                  {e.session && <span class="session"> (Day {e.session})</span>}
+                  {e.membersOnly && <span class="tag">Members only</span>}
+                </p>
+                {e.location && <p class="agenda-location">{e.location}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    )}
+  </section>
+</div>
+
+<style>
+  .notice {
+    border-left: 4px solid var(--color-accent);
+    background: var(--color-bg-alt);
+    padding: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .month-nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .month-nav a:last-child {
+    justify-self: end;
+  }
+
+  .month-title {
+    font-size: 1.5rem;
+    text-align: center;
+  }
+
+  .legend {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    padding: 0 0.35em;
+    border: 1px solid var(--color-accent);
+    border-radius: 3px;
+    color: var(--color-accent);
+    background: var(--color-white);
+    vertical-align: middle;
+    margin-left: 0.25em;
+  }
+
+  .legend .tag {
+    margin-left: 0;
+  }
+
+  .grid {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .grid th {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    padding: var(--spacing-xs) 0;
+    border-bottom: 2px solid var(--color-text);
+  }
+
+  .grid abbr {
+    text-decoration: none;
+  }
+
+  .cell {
+    vertical-align: top;
+    height: 7.5rem;
+    padding: 0.35rem;
+    border: 1px solid var(--color-border);
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  .cell.outside {
+    background: var(--color-bg-dark);
+  }
+
+  .cell.past {
+    color: var(--color-text-muted);
+  }
+
+  .cell.past a {
+    color: var(--color-text-muted);
+  }
+
+  .cell.today {
+    outline: 3px solid var(--color-accent);
+    outline-offset: -3px;
+  }
+
+  .day-num {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .today .day-num {
+    color: var(--color-accent);
+  }
+
+  .cell-events {
+    list-style: none;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .cell-events a {
+    overflow-wrap: anywhere;
+  }
+
+  .cell-time {
+    font-weight: 600;
+  }
+
+  .agenda-title {
+    font-size: 1.5rem;
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .agenda-day {
+    margin-bottom: var(--spacing-md);
+    scroll-margin-top: 6rem;
+  }
+
+  .agenda-day h3 {
+    font-size: 1.1rem;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0.25rem;
+    margin-bottom: var(--spacing-xs);
+  }
+
+  .agenda-day ul {
+    list-style: none;
+  }
+
+  .agenda-event {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    column-gap: var(--spacing-sm);
+    padding: var(--spacing-xs) 0;
+  }
+
+  .agenda-time {
+    color: var(--color-text-secondary);
+    font-weight: 500;
+  }
+
+  .agenda-name {
+    font-weight: 600;
+  }
+
+  .session {
+    font-weight: 400;
+  }
+
+  .agenda-location {
+    grid-column: 2;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+
+  .empty {
+    color: var(--color-text-muted);
+  }
+
+  /* A seven-column grid is unreadable on phones; the agenda below carries the same events. */
+  @media (max-width: 640px) {
+    .grid,
+    .legend {
+      display: none;
+    }
+
+    .month-nav {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .month-title {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+
+    .agenda-event {
+      grid-template-columns: 1fr;
+    }
+
+    .agenda-location {
+      grid-column: 1;
+    }
+  }
+</style>
