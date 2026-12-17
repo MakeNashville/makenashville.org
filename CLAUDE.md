@@ -25,7 +25,8 @@ If Node 22 isn't the default: `PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm ru
 - CSS-only carousel with radio buttons (no JS). Prev/next arrows and dot indicators.
 - CSS-only mobile hamburger menu (checkbox/label pattern, visually hidden checkbox stays in tab order).
 - Shop orientation requirements stored as `orientationRequired: boolean` in shop frontmatter.
-- Third-party embeds: EventsCalendar.co on /calendar, Leaflet + Stadia Maps on /get-involved.
+- Calendar: static month pages built from the public Google Calendar ICS feed + Eventbrite API (`src/lib/calendar/`). Deploy workflow rebuilds every 4 hours; needs `EVENTBRITE_TOKEN` secret.
+- Third-party embeds: Leaflet + Stadia Maps on /get-involved.
 - Images stored in `public/images/` as WebP. Shop images in `public/images/shops/`.
 
 ## Content editing

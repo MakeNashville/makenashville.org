@@ -4,3 +4,4 @@ dist/
 .superpowers/
 .DS_Store
 screenshots-out/
+.env

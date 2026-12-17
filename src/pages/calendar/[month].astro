@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CalendarMonth from '../../components/CalendarMonth.astro';
+import CalendarIntro from '../../components/CalendarIntro.astro';
+import { loadMonth, months } from '../../lib/calendar/load.mjs';
+
+export function getStaticPaths() {
+  return months.slice(1).map((m) => ({ params: { month: m.slug } }));
+}
+
+const data = await loadMonth(Astro.params.month);
+const label = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  .format(new Date(Date.UTC(data.month.year, data.month.month - 1, 1)));
+---
+<BaseLayout title={`${label} Calendar - Make Nashville`} description={`Classes, workshops, and open houses at Make Nashville in ${label}.`}>
+  <CalendarIntro />
+  <section class="section">
+    <div class="container">
+      <CalendarMonth data={data} />
+    </div>
+  </section>
+</BaseLayout>

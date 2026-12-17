@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Rebuild every 4 hours so the calendar picks up new events and rolls over months.
+  schedule:
+    - cron: '0 */4 * * *'
 
 permissions:
   contents: read
@@ -13,6 +16,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
