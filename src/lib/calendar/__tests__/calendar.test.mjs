@@ -7,6 +7,7 @@ import {
   extractLink,
   groupByDay,
   isMembersOnly,
+  isOpenHouse,
   monthsFrom,
 } from '../normalize.mjs';
 import { parseGoogleIcs } from '../sources.mjs';
@@ -26,6 +27,20 @@ test('cleanTitle pulls session numbers from either format', () => {
     session: 4,
   });
   assert.deepEqual(cleanTitle('CAD Club'), { title: 'CAD Club', session: null });
+});
+
+test('cleanTitle drops members-only wording in any casing', () => {
+  assert.equal(cleanTitle('Woodshop Orientation (Members Only)').title, 'Woodshop Orientation');
+  assert.equal(cleanTitle('Metal Shop Orientation (members only)').title, 'Metal Shop Orientation');
+  assert.equal(cleanTitle('Wood Shop for Women (Members Only) [2]').title, 'Wood Shop for Women');
+  assert.equal(cleanTitle('Philicam CNC Orientation - Advanced CNC (Members Only)').title, 'Philicam CNC Orientation - Advanced CNC');
+  assert.equal(cleanTitle('Sit & Sew - Members Only').title, 'Sit & Sew');
+});
+
+test('open houses get a short title', () => {
+  assert.equal(isOpenHouse('Open House at the Makerspace! Guided 1/2 hours tours start at 6PM-7:30PM'), true);
+  assert.equal(isOpenHouse('Woodshop Orientation'), false);
+  assert.equal(cleanTitle('Open House at the Makerspace! Guided 1/2 hours tours').title, 'Open House');
 });
 
 test('extractLink unwraps Google redirects', () => {
@@ -141,4 +156,25 @@ test('parseGoogleIcs expands recurrences, skips cancellations, and filters by ra
   assert.equal(pottery.url, 'https://www.eventbrite.com/e/1');
 
   assert.equal(events.find((e) => e.allDay).dayKey, '2026-12-24');
+});
+
+test('buildIcs produces a feed calendar apps can parse back', async () => {
+  const { buildIcs } = await import('../ics.mjs');
+  const ICAL = (await import('ical.js')).default;
+  const ics = buildIcs(
+    [
+      { id: 'eventbrite-1', title: 'Woodshop Orientation', session: null, start: '2027-01-09T20:00:00.000Z', end: '2027-01-09T22:00:00.000Z', allDay: false, dayKey: '2027-01-09', url: 'https://www.eventbrite.com/e/1', location: 'Make Nashville', membersOnly: true, openHouse: false },
+      { id: 'google-2', title: 'Pottery, Fundamentals; Clay', session: 4, start: '2027-01-10T00:00:00.000Z', end: null, allDay: true, dayKey: '2027-01-10', url: null, location: null, membersOnly: false, openHouse: false },
+    ],
+    new Date('2026-12-20T00:00:00Z'),
+  );
+  assert.match(ics, /\r\nREFRESH-INTERVAL;VALUE=DURATION:PT4H\r\n/);
+  const events = new ICAL.Component(ICAL.parse(ics)).getAllSubcomponents('vevent').map((v) => new ICAL.Event(v));
+  assert.equal(events.length, 2);
+  assert.equal(events[0].summary, 'Woodshop Orientation (Members only)');
+  assert.equal(events[0].startDate.toJSDate().toISOString(), '2027-01-09T20:00:00.000Z');
+  assert.equal(events[0].component.getFirstPropertyValue('url'), 'https://www.eventbrite.com/e/1');
+  assert.equal(events[1].summary, 'Pottery, Fundamentals; Clay (Day 4)');
+  assert.equal(events[1].startDate.isDate, true);
+  assert.equal(events[1].startDate.toString(), '2027-01-10');
 });

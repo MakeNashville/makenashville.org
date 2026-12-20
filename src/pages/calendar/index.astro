@@ -8,9 +8,5 @@ const data = await loadMonth(months[0].slug);
 ---
 <BaseLayout title="Calendar - Make Nashville" description="Upcoming classes, workshops, and open houses at Make Nashville.">
   <CalendarIntro />
-  <section class="section">
-    <div class="container">
-      <CalendarMonth data={data} />
-    </div>
-  </section>
+  <CalendarMonth data={data} />
 </BaseLayout>

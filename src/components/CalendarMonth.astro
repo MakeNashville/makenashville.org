@@ -8,7 +8,6 @@ interface Props {
 
 const { month, prev, next, isCurrent, weeks, agenda, failed } = Astro.props.data;
 const base = import.meta.env.BASE_URL;
-const MAX_PER_CELL = 3;
 const WEEKDAYS = [
   ['Sun', 'Sunday'], ['Mon', 'Monday'], ['Tue', 'Tuesday'], ['Wed', 'Wednesday'],
   ['Thu', 'Thursday'], ['Fri', 'Friday'], ['Sat', 'Saturday'],
@@ -23,12 +22,33 @@ const gridTime = (iso: string) => shortTime.format(new Date(iso)).replace(':00',
 const dayHeading = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const headingFor = (key: string) => dayHeading.format(new Date(`${key}T00:00:00Z`));
 
+const monthEvents = weeks.flat().flatMap((cell) => cell.events);
+const counts = {
+  all: monthEvents.length,
+  public: monthEvents.filter((e) => !e.membersOnly).length,
+  members: monthEvents.filter((e) => e.membersOnly).length,
+};
+const filters = [
+  { id: 'filter-all', label: 'All events', count: counts.all },
+  { id: 'filter-public', label: 'Open to public', count: counts.public },
+  { id: 'filter-members', label: 'Members only', count: counts.members },
+];
+
+const feedUrl = new URL(`${base}calendar.ics`, Astro.site).href;
+const webcalUrl = feedUrl.replace(/^https?:/, 'webcal:');
+const subscribeLinks = [
+  { label: 'Google Calendar', href: `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}` },
+  { label: 'Apple Calendar', href: webcalUrl },
+  { label: 'Outlook', href: `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl)}&name=${encodeURIComponent('Make Nashville')}` },
+];
+
 const timeRange = (e: { start: string; end: string | null; allDay: boolean }) => {
   if (e.allDay) return 'All day';
   return e.end ? shortTime.formatRange(new Date(e.start), new Date(e.end)) : shortTime.format(new Date(e.start));
 };
 ---
-<div class="calendar">
+<section class="section calendar-section">
+<div class="container calendar">
   {failed.length > 0 && (
     <div class="notice" role="status">
       {failed.includes('eventbrite') && (
@@ -54,7 +74,40 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     ) : <span></span>}
   </nav>
 
-  <p class="legend"><span class="tag">Members</span> marks members-only events, including all orientations.</p>
+  <div class="toolbar">
+    <fieldset class="filter">
+      <legend class="sr-only">Show events</legend>
+      {filters.map((f, i) => (
+        <>
+          <input class="sr-only" type="radio" name="event-filter" id={f.id} checked={i === 0} />
+          <label for={f.id}>
+            {f.label}
+            <span class="count"><span class="sr-only">, </span>{f.count}<span class="sr-only"> events</span></span>
+          </label>
+        </>
+      ))}
+    </fieldset>
+
+    <details class="subscribe">
+      <summary>
+        <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path fill="currentColor" d="M5 1v1h6V1h2v1h1.5A1.5 1.5 0 0 1 16 3.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 14.5v-11A1.5 1.5 0 0 1 1.5 2H3V1zM2 6v8h12V6zm5 1h2v2h2v2H9v2H7v-2H5V9h2z"/></svg>
+        Subscribe
+      </summary>
+      <div class="subscribe-panel">
+        <p>Add every Make Nashville event to your own calendar. New events show up automatically.</p>
+        <ul role="list">
+          {subscribeLinks.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        </ul>
+        <p class="subscribe-raw">Other apps: <a href={feedUrl}>{feedUrl.replace(/^https:\/\//, '')}</a></p>
+      </div>
+    </details>
+  </div>
+
+  <ul class="key" role="list">
+    <li><span class="swatch swatch--public" aria-hidden="true"></span>Open to the public</li>
+    <li><span class="swatch swatch--members" aria-hidden="true"></span>Members only, including all orientations</li>
+    <li><span class="swatch swatch--open-house" aria-hidden="true"></span>Open house</li>
+  </ul>
 
   <table class="grid">
     <caption class="sr-only">{labelFor(month)} events</caption>
@@ -76,28 +129,20 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
                   <span class="day-num">{cell.day}</span>
                   {cell.events.length > 0 && (
                     <ul class="cell-events" role="list">
-                      {cell.events.slice(0, MAX_PER_CELL).map((e) => (
-                        <li>
-                          {e.url ? (
-                            <a href={e.url}>
-                              <span class="cell-time">{e.allDay ? 'All day' : gridTime(e.start)}</span> {e.title}
-                              {e.session && <> (Day {e.session})</>}
-                            </a>
-                          ) : (
-                            <span><span class="cell-time">{e.allDay ? 'All day' : gridTime(e.start)}</span> {e.title}{e.session && <> (Day {e.session})</>}</span>
-                          )}
-                          {e.membersOnly && <span class="tag">Members</span>}
-                        </li>
-                      ))}
-                      {cell.events.length > MAX_PER_CELL && (
-                        <li>
-                          {cell.isPast ? (
-                            <span class="more">+{cell.events.length - MAX_PER_CELL} more</span>
-                          ) : (
-                            <a class="more" href={`#day-${cell.key}`}>+{cell.events.length - MAX_PER_CELL} more</a>
-                          )}
-                        </li>
-                      )}
+                      {cell.events.map((e) => {
+                        const Tag = e.url ? 'a' : 'div';
+                        return (
+                          <li class:list={['event', { 'is-members': e.membersOnly, 'is-open-house': e.openHouse }]}>
+                            <Tag class="chip" href={e.url ?? undefined}>
+                              <span class="chip-meta">
+                                <span>{e.allDay ? 'All day' : gridTime(e.start)}</span>
+                                {e.membersOnly && <span class="chip-flag">Members</span>}
+                              </span>
+                              <span class="chip-title">{e.title}{e.session && <span class="chip-session"> (Day {e.session})</span>}</span>
+                            </Tag>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </>
@@ -110,7 +155,7 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
   </table>
 
   <section class="agenda" aria-labelledby="agenda-heading">
-    <h2 id="agenda-heading" class="agenda-title">{isCurrent ? 'Coming up this month' : `All events in ${labelFor(month)}`}</h2>
+    <h2 id="agenda-heading" class="agenda-title">{isCurrent ? 'Coming up this month' : `Events in ${labelFor(month)}`}</h2>
     {agenda.length === 0 ? (
       <p class="empty">
         No more events scheduled this month.
@@ -122,12 +167,13 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
           <h3><time datetime={key}>{headingFor(key)}</time></h3>
           <ul role="list">
             {events.map((e) => (
-              <li class="agenda-event">
+              <li class:list={['event', 'agenda-event', { 'is-members': e.membersOnly, 'is-open-house': e.openHouse }]}>
                 <p class="agenda-time"><time datetime={e.start}>{timeRange(e)}</time></p>
                 <p class="agenda-name">
                   {e.url ? <a href={e.url}>{e.title}</a> : e.title}
                   {e.session && <span class="session"> (Day {e.session})</span>}
                   {e.membersOnly && <span class="tag">Members only</span>}
+                  {e.openHouse && <span class="agenda-note">Tour the space and sign up for membership. Open to everyone.</span>}
                 </p>
                 {e.location && <p class="agenda-location">{e.location}</p>}
               </li>
@@ -136,10 +182,16 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
         </div>
       ))
     )}
+    {agenda.length > 0 && <p class="empty filter-empty">No events match this filter{isCurrent ? ' for the rest of this month' : ''}.</p>}
   </section>
 </div>
+</section>
 
 <style>
+  .section.calendar-section {
+    padding-top: var(--spacing-md);
+  }
+
   .notice {
     border-left: 4px solid var(--color-accent);
     background: var(--color-bg-alt);
@@ -164,10 +216,160 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     text-align: center;
   }
 
-  .legend {
-    color: var(--color-text-muted);
-    font-size: 0.9rem;
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-sm);
     margin-bottom: var(--spacing-sm);
+  }
+
+  .filter {
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+  }
+
+  .filter label,
+  .subscribe summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-white);
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .filter label:hover,
+  .subscribe summary:hover {
+    border-color: var(--color-accent);
+  }
+
+  .count {
+    min-width: 1.5rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--color-bg-alt);
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .filter input:checked + label {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-white);
+  }
+
+  .filter input:checked + label .count {
+    background: #a00d24;
+    color: var(--color-white);
+  }
+
+  .filter input:focus-visible + label {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  .subscribe {
+    position: relative;
+  }
+
+  .subscribe summary {
+    list-style: none;
+  }
+
+  .subscribe summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .subscribe summary::after {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  .subscribe[open] summary::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
+  .subscribe-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    z-index: 10;
+    width: 20rem;
+    max-width: calc(100vw - 2rem);
+    padding: var(--spacing-sm);
+    background: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    font-size: 0.9rem;
+  }
+
+  .subscribe-panel ul {
+    list-style: none;
+    display: grid;
+    gap: 0.25rem;
+    margin: var(--spacing-xs) 0;
+  }
+
+  .subscribe-panel li a {
+    display: block;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .subscribe-panel li a:hover {
+    background: var(--color-bg-alt);
+    text-decoration: none;
+  }
+
+  .subscribe-raw {
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+
+  .calendar:has(#filter-public:checked) .event.is-members,
+  .calendar:has(#filter-members:checked) .event:not(.is-members),
+  .calendar:has(#filter-public:checked) .agenda-day:not(:has(.event:not(.is-members))),
+  .calendar:has(#filter-members:checked) .agenda-day:not(:has(.event.is-members)) {
+    display: none;
+  }
+
+  .filter-empty {
+    display: none;
+  }
+
+  .calendar:has(#filter-public:checked) .agenda:not(:has(.event:not(.is-members))) .filter-empty,
+  .calendar:has(#filter-members:checked) .agenda:not(:has(.event.is-members)) .filter-empty {
+    display: block;
+  }
+
+  .agenda-event.is-open-house {
+    border-left: 4px solid var(--color-accent);
+    background: var(--color-bg-alt);
+    padding-left: var(--spacing-xs);
+  }
+
+  .agenda-note {
+    display: block;
+    font-weight: 400;
+    color: var(--color-text-secondary);
   }
 
   .tag {
@@ -186,8 +388,28 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     margin-left: 0.25em;
   }
 
-  .legend .tag {
-    margin-left: 0;
+  .key {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem var(--spacing-md);
+    margin-bottom: var(--spacing-sm);
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .swatch {
+    width: 1.1rem;
+    height: 0.9rem;
+    border-radius: 3px;
+    border-left: 3px solid;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
   }
 
   .grid {
@@ -198,12 +420,15 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
   }
 
   .grid th {
-    font-family: var(--font-heading);
-    font-weight: 500;
+    font-family: var(--font-body);
+    font-weight: 600;
     text-transform: uppercase;
-    font-size: 0.85rem;
-    padding: var(--spacing-xs) 0;
-    border-bottom: 2px solid var(--color-text);
+    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    text-align: left;
+    padding: var(--spacing-xs) 0.5rem;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .grid abbr {
@@ -212,38 +437,38 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
 
   .cell {
     vertical-align: top;
-    height: 7.5rem;
-    padding: 0.35rem;
+    height: 7rem;
+    padding: 0.4rem;
     border: 1px solid var(--color-border);
     font-size: 0.8rem;
     line-height: 1.3;
   }
 
   .cell.outside {
-    background: var(--color-bg-dark);
-  }
-
-  .cell.past {
-    color: var(--color-text-muted);
-  }
-
-  .cell.past a {
-    color: var(--color-text-muted);
-  }
-
-  .cell.today {
-    outline: 3px solid var(--color-accent);
-    outline-offset: -3px;
+    background: #fafafa;
   }
 
   .day-num {
-    display: block;
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
     margin-bottom: 0.25rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+  }
+
+  .past .day-num {
+    color: var(--color-text-muted);
+    font-weight: 400;
   }
 
   .today .day-num {
-    color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-white);
   }
 
   .cell-events {
@@ -252,12 +477,94 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     gap: 0.3rem;
   }
 
-  .cell-events a {
-    overflow-wrap: anywhere;
+  /* Event chips: a tinted block with a colored left edge per audience. */
+  .chip,
+  .swatch--public {
+    background: #eef2fb;
+    border-left-color: var(--color-link);
   }
 
-  .cell-time {
+  .is-members .chip,
+  .swatch--members {
+    background: var(--color-bg-alt);
+    border-left-color: var(--color-text);
+  }
+
+  .is-open-house .chip,
+  .swatch--open-house {
+    background: var(--color-accent);
+    border-left-color: #a00d24;
+  }
+
+  .chip {
+    display: block;
+    padding: 0.25rem 0.4rem;
+    border-left: 3px solid;
+    border-radius: 3px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .is-open-house .chip {
+    color: var(--color-white);
+  }
+
+  a.chip:hover {
+    text-decoration: none;
+  }
+
+  a.chip:hover .chip-title {
+    text-decoration: underline;
+  }
+
+  .chip-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.4rem;
+    font-size: 0.7rem;
     font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  .is-open-house .chip-meta {
+    color: var(--color-white);
+  }
+
+  .chip-flag {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .chip-flag::before {
+    content: '\00b7' / '';
+    margin-right: 0.4rem;
+  }
+
+  .chip-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+  }
+
+  .is-open-house .chip-title {
+    font-weight: 700;
+  }
+
+  .chip-session {
+    font-weight: 400;
+  }
+
+  .past .chip {
+    background: var(--color-bg-dark);
+    border-left-color: var(--color-border);
+    color: var(--color-text-muted);
+  }
+
+  .past .chip-meta {
+    color: var(--color-text-muted);
   }
 
   .agenda-title {
@@ -314,7 +621,7 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
   /* A seven-column grid is unreadable on phones; the agenda below carries the same events. */
   @media (max-width: 640px) {
     .grid,
-    .legend {
+    .key {
       display: none;
     }
 
@@ -333,6 +640,11 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
 
     .agenda-location {
       grid-column: 1;
+    }
+
+    .subscribe-panel {
+      left: 0;
+      right: auto;
     }
   }
 </style>

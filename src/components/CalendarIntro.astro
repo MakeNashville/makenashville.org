@@ -1,14 +1,16 @@
 <section class="hero">
   <div class="container">
     <h1>Events Calendar</h1>
-    <p class="hero-subtitle">This calendar shows all formal classes and workshops at Make Nashville. Some classes are open to the public, while others (including all orientations) are available for members only. Be sure to follow the details of each event to see if it's ticketed or requires membership.</p>
+    <p class="hero-subtitle">Classes, workshops, shop orientations, and open houses, all in one place.</p>
+    <p class="hero-subtitle">Events marked <strong>Members</strong> are for members only, and that includes every shop orientation. Everything else is open to the public. Click any event for details and tickets.</p>
+    <p class="hero-subtitle">New to Make Nashville? Start with an <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator">open house</a>.</p>
   </div>
 </section>
 
 <style>
   .hero {
     text-align: center;
-    padding: var(--spacing-lg) 0;
+    padding: var(--spacing-lg) 0 0;
   }
 
   .hero h1 {
@@ -21,5 +23,13 @@
     max-width: 700px;
     margin: 0 auto;
     line-height: 1.7;
+  }
+
+  .hero-subtitle + .hero-subtitle {
+    margin-top: var(--spacing-xs);
+  }
+
+  .hero-subtitle strong {
+    color: var(--color-text);
   }
 </style>

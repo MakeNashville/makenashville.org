@@ -14,9 +14,5 @@ const label = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric',
 ---
 <BaseLayout title={`${label} Calendar - Make Nashville`} description={`Classes, workshops, and open houses at Make Nashville in ${label}.`}>
   <CalendarIntro />
-  <section class="section">
-    <div class="container">
-      <CalendarMonth data={data} />
-    </div>
-  </section>
+  <CalendarMonth data={data} />
 </BaseLayout>

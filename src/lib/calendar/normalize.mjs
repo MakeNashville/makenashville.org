@@ -15,7 +15,12 @@ export function isMembersOnly(title) {
   return /\borientation\b|\bmembers?[\s-]*only\b/i.test(title);
 }
 
+export function isOpenHouse(title) {
+  return /\bopen house\b/i.test(title);
+}
+
 export function cleanTitle(raw) {
+  if (isOpenHouse(raw)) return { title: 'Open House', session: null };
   let title = raw.replace(/\s+/g, ' ').trim();
   let session = null;
   const prefix = title.match(/^\[Day\s*(\d+)\]\s*/i);
@@ -28,6 +33,8 @@ export function cleanTitle(raw) {
     session = Number(suffix[1]);
     title = title.slice(0, suffix.index);
   }
+  // The "Members" tag carries this, so drop it from the visible title.
+  title = title.replace(/\s*[-–(]?\s*\bmembers?[\s-]*only\b\s*\)?/i, '').trim();
   return { title, session };
 }
 

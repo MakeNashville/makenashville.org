@@ -1,5 +1,5 @@
 import ICAL from 'ical.js';
-import { cleanTitle, dayKey, extractLink, isMembersOnly } from './normalize.mjs';
+import { cleanTitle, dayKey, extractLink, isMembersOnly, isOpenHouse } from './normalize.mjs';
 
 export const GOOGLE_ICS_URL =
   'https://calendar.google.com/calendar/ical/c_f18e7a7eb0b7a33288598b83013ac0ad116d9806f3765301cc8fd6ed27df8e60%40group.calendar.google.com/public/basic.ics';
@@ -21,6 +21,7 @@ function toEvent({ id, rawTitle, start, end, allDay, url, location, source }) {
     url,
     location: location || null,
     membersOnly: isMembersOnly(rawTitle),
+    openHouse: isOpenHouse(rawTitle),
     source,
   };
 }
