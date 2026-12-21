@@ -33,6 +33,7 @@ If Node 22 isn't the default: `PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm ru
 
 - Shop info: edit `src/data/shops/<shop-name>.md` (frontmatter has title, tagline, image, order, orientationRequired, equipment list)
 - Shop order on pages: controlled by the `order` field in frontmatter (alphabetical, 1-12)
+- Multi-session Eventbrite classes: add a line like `Sessions: Oct 22, Oct 29, Nov 5` to the Eventbrite description (own line, any date format like `Nov 5` or `11/5`). Each date shows on the calendar at the event's time of day, labeled Day 1, Day 2, etc.
 - External links (Eventbrite, Slack, etc.): hardcoded in components and pages, see the spec for the full URL table
 
 ## Conventions

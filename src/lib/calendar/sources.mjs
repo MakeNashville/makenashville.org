@@ -1,5 +1,15 @@
 import ICAL from 'ical.js';
-import { cleanTitle, dayKey, extractLink, isMembersOnly, isOpenHouse } from './normalize.mjs';
+import {
+  cleanTitle,
+  dayKey,
+  eventbriteIdFromUrl,
+  extractLink,
+  htmlToText,
+  isMembersOnly,
+  isOpenHouse,
+  parseSessions,
+  zonedTimeToUtc,
+} from './normalize.mjs';
 
 export const GOOGLE_ICS_URL =
   'https://calendar.google.com/calendar/ical/c_f18e7a7eb0b7a33288598b83013ac0ad116d9806f3765301cc8fd6ed27df8e60%40group.calendar.google.com/public/basic.ics';
@@ -7,13 +17,17 @@ export const EVENTBRITE_ORGANIZER_ID = '9796500814';
 export const EVENTBRITE_PAGE_URL = `https://www.eventbrite.com/o/make-nashville-${EVENTBRITE_ORGANIZER_ID}`;
 
 const TIMEOUT_MS = 15_000;
+// Multi-session classes can start well before the visible range; look back far
+// enough to catch their later sessions.
+const EVENTBRITE_LOOKBACK_DAYS = 120;
+const EVENTBRITE_CONCURRENCY = 6;
 
-function toEvent({ id, rawTitle, start, end, allDay, url, location, source }) {
+function toEvent({ id, rawTitle, start, end, allDay, url, location, source, session: sessionOverride }) {
   const { title, session } = cleanTitle(rawTitle);
   return {
     id,
     title,
-    session,
+    session: sessionOverride ?? session,
     start: start.toISOString(),
     end: end?.toISOString() ?? null,
     allDay,
@@ -81,43 +95,100 @@ async function fetchGoogle(rangeStart, rangeEnd) {
   return parseGoogleIcs(await res.text(), rangeStart, rangeEnd);
 }
 
+// Expands one Eventbrite event into one calendar entry per session. Sessions come
+// from a "Sessions:" line in the description; each uses the event's time of day.
+export function expandEventbriteEvent(e, descriptionText = '') {
+  const startKey = e.start.local.slice(0, 10);
+  const startTime = e.start.local.slice(11);
+  const endTime = e.end.local.slice(11);
+  const timeZone = e.start.timezone;
+  const rawTitle = e.name?.text ?? '';
+
+  const parsed = parseSessions(descriptionText, startKey);
+  if (parsed?.invalid.length) {
+    console.warn(`[calendar] Eventbrite ${e.id} "${rawTitle}": couldn't read "${parsed.invalid.join('", "')}" in its Sessions line`);
+  }
+  const keys = parsed ? [...new Set([startKey, ...parsed.dates])].sort() : [startKey];
+  const multi = keys.length > 1;
+
+  return keys.map((key, i) => {
+    const start = multi ? zonedTimeToUtc(key, startTime, timeZone) : new Date(e.start.utc);
+    let end = multi ? zonedTimeToUtc(key, endTime, timeZone) : new Date(e.end.utc);
+    if (end <= start) end = new Date(end.getTime() + 86_400_000);
+    return toEvent({
+      id: multi ? `eventbrite-${e.id}-${i + 1}` : `eventbrite-${e.id}`,
+      rawTitle,
+      start,
+      end,
+      allDay: false,
+      url: e.url,
+      location: e.online_event ? 'Online' : e.venue?.name,
+      source: 'eventbrite',
+      session: multi ? i + 1 : undefined,
+    });
+  });
+}
+
+async function eventbriteGet(path, token) {
+  const res = await fetch(`https://www.eventbriteapi.com/v3/${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Eventbrite responded ${res.status} for ${path.split('?')[0]}`);
+  return res.json();
+}
+
+async function fetchDescription(id, token) {
+  try {
+    const data = await eventbriteGet(`events/${id}/structured_content/?purpose=listing`, token);
+    return htmlToText(
+      (data.modules ?? [])
+        .filter((m) => m.type === 'text')
+        .map((m) => m.data?.body?.text ?? '')
+        .join('\n'),
+    );
+  } catch (error) {
+    console.warn(`[calendar] Eventbrite ${id}: description unavailable, showing first session only (${error.message})`);
+    return '';
+  }
+}
+
 async function fetchEventbrite(rangeStart, rangeEnd, token) {
-  const events = [];
+  const lookback = new Date(rangeStart.getTime() - EVENTBRITE_LOOKBACK_DAYS * 86_400_000);
+  const listed = [];
   let continuation = null;
   do {
-    const url = new URL(`https://www.eventbriteapi.com/v3/organizers/${EVENTBRITE_ORGANIZER_ID}/events/`);
-    url.searchParams.set('status', 'live');
-    url.searchParams.set('order_by', 'start_asc');
-    url.searchParams.set('expand', 'venue');
-    url.searchParams.set('start_date.range_start', rangeStart.toISOString().slice(0, 19) + 'Z');
-    url.searchParams.set('start_date.range_end', rangeEnd.toISOString().slice(0, 19) + 'Z');
-    if (continuation) url.searchParams.set('continuation', continuation);
-
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+    const params = new URLSearchParams({
+      status: 'live,started,ended,completed',
+      order_by: 'start_asc',
+      expand: 'venue',
+      'start_date.range_start': lookback.toISOString().slice(0, 19) + 'Z',
+      'start_date.range_end': rangeEnd.toISOString().slice(0, 19) + 'Z',
     });
-    if (!res.ok) throw new Error(`Eventbrite responded ${res.status}`);
-    const data = await res.json();
-
-    for (const e of data.events ?? []) {
-      if (e.listed === false) continue;
-      events.push(
-        toEvent({
-          id: `eventbrite-${e.id}`,
-          rawTitle: e.name?.text ?? '',
-          start: new Date(e.start.utc),
-          end: new Date(e.end.utc),
-          allDay: false,
-          url: e.url,
-          location: e.online_event ? 'Online' : e.venue?.name,
-          source: 'eventbrite',
-        }),
-      );
-    }
+    if (continuation) params.set('continuation', continuation);
+    const data = await eventbriteGet(`organizers/${EVENTBRITE_ORGANIZER_ID}/events/?${params}`, token);
+    listed.push(...(data.events ?? []).filter((e) => e.listed !== false));
     continuation = data.pagination?.has_more_items ? data.pagination.continuation : null;
   } while (continuation);
+
+  const events = [];
+  for (let i = 0; i < listed.length; i += EVENTBRITE_CONCURRENCY) {
+    const batch = listed.slice(i, i + EVENTBRITE_CONCURRENCY);
+    const descriptions = await Promise.all(batch.map((e) => fetchDescription(e.id, token)));
+    batch.forEach((e, j) => events.push(...expandEventbriteEvent(e, descriptions[j])));
+  }
   return events;
+}
+
+// Drops Google entries for sessions Eventbrite already provides, so a class entered
+// both ways during the switch to Sessions lines only shows once.
+export function dropDuplicateSessions(events) {
+  const eventbriteDays = new Set(
+    events.filter((e) => e.source === 'eventbrite').map((e) => `${e.id.split('-')[1]}|${e.dayKey}`),
+  );
+  return events.filter(
+    (e) => e.source !== 'google' || !eventbriteDays.has(`${eventbriteIdFromUrl(e.url)}|${e.dayKey}`),
+  );
 }
 
 let cached;
@@ -142,7 +213,7 @@ export function getEvents(rangeStart, rangeEnd) {
         console.warn(`[calendar] ${name} unavailable: ${result.reason.message}`);
       }
     }
-    return { events, failed };
+    return { events: dropDuplicateSessions(events), failed };
   })();
   return cached;
 }

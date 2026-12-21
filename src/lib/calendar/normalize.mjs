@@ -126,3 +126,83 @@ export function monthsFrom(now, count) {
     return { year, month, slug: `${year}-${String(month).padStart(2, '0')}` };
   });
 }
+
+export function htmlToText(html) {
+  return html
+    .replace(/<br\s*\/?>|<\/(p|li|div|h\d)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&rsquo;/g, "'");
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const SESSION_DATE =
+  /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b|\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/gi;
+
+function dateKeyFrom(year, month, day) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+// Reads a "Sessions: Oct 22, Oct 29, Nov 5" line from an event description.
+// Dates without a year take the year of `startKey`, rolling into the next year
+// when the list wraps past December. Returns null when there is no Sessions line.
+export function parseSessions(text, startKey) {
+  const line = text.match(/^[ \t]*sessions?[ \t]*:[ \t]*(.+)$/im)?.[1];
+  if (!line) return null;
+
+  let year = Number(startKey.slice(0, 4));
+  let previous = startKey;
+  const dates = [];
+  const invalid = [];
+
+  for (const m of line.matchAll(SESSION_DATE)) {
+    const month = m[1] ? MONTHS.indexOf(m[1].toLowerCase()) + 1 : Number(m[4]);
+    const day = Number(m[1] ? m[2] : m[5]);
+    const explicitYear = m[3] ?? m[6];
+    if (explicitYear) year = explicitYear.length === 2 ? 2000 + Number(explicitYear) : Number(explicitYear);
+
+    let key = dateKeyFrom(year, month, day);
+    if (key && !explicitYear && key < previous) {
+      year += 1;
+      key = dateKeyFrom(year, month, day);
+    }
+    if (!key) {
+      invalid.push(m[0]);
+      continue;
+    }
+    dates.push(key);
+    previous = key;
+  }
+
+  const leftover = line.replace(SESSION_DATE, '').replace(/\band\b|&|[,;.\s]/gi, '');
+  if (leftover) invalid.push(leftover);
+  return { dates, invalid };
+}
+
+// Converts a wall-clock time in `timeZone` to a UTC Date, handling DST.
+export function zonedTimeToUtc(key, time, timeZone = TIME_ZONE) {
+  const format = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const offset = (date) => {
+    const p = Object.fromEntries(format.formatToParts(date).map((part) => [part.type, part.value]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - date.getTime();
+  };
+  const guess = new Date(`${key}T${time}Z`).getTime();
+  const first = guess - offset(new Date(guess));
+  return new Date(guess - offset(new Date(first)));
+}
+
+export function eventbriteIdFromUrl(url) {
+  return url?.match(/eventbrite\.[a-z.]+\/e\/(?:[^/?#]*-)?(\d+)/i)?.[1] ?? null;
+}
