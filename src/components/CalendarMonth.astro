@@ -60,19 +60,21 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     </div>
   )}
 
-  <nav class="month-nav" aria-label="Months">
-    {prev ? (
-      <a href={`${base}${prev.path}`} rel="prev">
-        <span aria-hidden="true">&larr;</span> {labelFor(prev)}
-      </a>
-    ) : <span></span>}
+  <div class="month-header">
     <h2 class="month-title">{labelFor(month)}</h2>
-    {next ? (
-      <a href={`${base}${next.path}`} rel="next">
-        {labelFor(next)} <span aria-hidden="true">&rarr;</span>
-      </a>
-    ) : <span></span>}
-  </nav>
+    <nav class="month-nav" aria-label="Months">
+      {prev ? (
+        <a href={`${base}${prev.path}`} rel="prev">
+          <span aria-hidden="true">&larr;</span> {labelFor(prev)}
+        </a>
+      ) : <span></span>}
+      {next ? (
+        <a href={`${base}${next.path}`} rel="next">
+          {labelFor(next)} <span aria-hidden="true">&rarr;</span>
+        </a>
+      ) : <span></span>}
+    </nav>
+  </div>
 
   <div class="toolbar">
     <fieldset class="filter">
@@ -108,6 +110,8 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     <li><span class="swatch swatch--members" aria-hidden="true"></span>Members only, including all orientations</li>
     <li><span class="swatch swatch--open-house" aria-hidden="true"></span>Open house</li>
   </ul>
+
+  <a class="skip-grid" href="#agenda-heading">Skip to event list</a>
 
   <table class="grid">
     <caption class="sr-only">{labelFor(month)} events</caption>
@@ -155,7 +159,7 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
   </table>
 
   <section class="agenda" aria-labelledby="agenda-heading">
-    <h2 id="agenda-heading" class="agenda-title">{isCurrent ? 'Coming up this month' : `Events in ${labelFor(month)}`}</h2>
+    <h2 id="agenda-heading" class="agenda-title" tabindex="-1">{isCurrent ? 'Coming up this month' : `Events in ${labelFor(month)}`}</h2>
     {agenda.length === 0 ? (
       <p class="empty">
         No more events scheduled this month.
@@ -199,21 +203,46 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
     margin-bottom: var(--spacing-md);
   }
 
-  .month-nav {
+  /* Title and month links share one row; the title stays outside the nav landmark. */
+  .month-header {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: var(--spacing-sm);
     margin-bottom: var(--spacing-sm);
   }
 
-  .month-nav a:last-child {
-    justify-self: end;
+  .month-header > * {
+    grid-area: 1 / 1;
+  }
+
+  .month-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
   }
 
   .month-title {
     font-size: 1.5rem;
     text-align: center;
+    justify-self: center;
+  }
+
+  .skip-grid:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .skip-grid:focus {
+    display: inline-block;
+    margin-bottom: var(--spacing-xs);
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    background: var(--color-text);
+    color: var(--color-white);
+    font-weight: 600;
   }
 
   .toolbar {
@@ -621,17 +650,17 @@ const timeRange = (e: { start: string; end: string | null; allDay: boolean }) =>
   /* A seven-column grid is unreadable on phones; the agenda below carries the same events. */
   @media (max-width: 640px) {
     .grid,
-    .key {
+    .key,
+    .skip-grid {
       display: none;
     }
 
-    .month-nav {
-      grid-template-columns: 1fr 1fr;
+    .month-header {
+      gap: var(--spacing-xs);
     }
 
-    .month-title {
-      grid-column: 1 / -1;
-      grid-row: 1;
+    .month-header > * {
+      grid-area: auto;
     }
 
     .agenda-event {
