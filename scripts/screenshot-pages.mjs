@@ -7,6 +7,7 @@ const PAGES = [
   ['get-involved', '/get-involved/'],
   ['sponsors', '/sponsors/'],
   ['history', '/history/'],
+  ['calendar', '/calendar/'],
 ];
 
 const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4321';

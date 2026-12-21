@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PAGES: "/ /our-space/ /get-involved/ /sponsors/ /history/"
+  PAGES: "/ /our-space/ /get-involved/ /sponsors/ /history/ /calendar/"
   SCREENSHOT_BRANCH: screenshots
   PORT: "4321"
 
@@ -44,6 +44,8 @@ jobs:
         run: npm ci
 
       - name: Build
+        env:
+          EVENTBRITE_TOKEN: ${{ secrets.EVENTBRITE_TOKEN }}
         run: npm run build
 
       - name: Serve dist
