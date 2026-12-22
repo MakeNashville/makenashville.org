@@ -1,0 +1,12 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CalendarMonth from '../../components/CalendarMonth.astro';
+import CalendarIntro from '../../components/CalendarIntro.astro';
+import { loadMonth, months } from '../../lib/calendar/load.mjs';
+
+const data = await loadMonth(months[0].slug);
+---
+<BaseLayout title="Calendar - Make Nashville" description="Upcoming classes, workshops, and open houses at Make Nashville.">
+  <CalendarIntro />
+  <CalendarMonth data={data} />
+</BaseLayout>

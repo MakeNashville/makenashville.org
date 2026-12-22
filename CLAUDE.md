@@ -25,13 +25,15 @@ If Node 22 isn't the default: `PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm ru
 - CSS-only carousel with radio buttons (no JS). Prev/next arrows and dot indicators.
 - CSS-only mobile hamburger menu (checkbox/label pattern, visually hidden checkbox stays in tab order).
 - Shop orientation requirements stored as `orientationRequired: boolean` in shop frontmatter.
-- Third-party embeds: EventsCalendar.co on /calendar, Leaflet + Stadia Maps on /get-involved.
+- Calendar: static month pages built from the public Google Calendar ICS feed + Eventbrite API (`src/lib/calendar/`). Deploy workflow rebuilds every 4 hours; needs `EVENTBRITE_TOKEN` secret.
+- Third-party embeds: Leaflet + Stadia Maps on /get-involved.
 - Images stored in `public/images/` as WebP. Shop images in `public/images/shops/`.
 
 ## Content editing
 
 - Shop info: edit `src/data/shops/<shop-name>.md` (frontmatter has title, tagline, image, order, orientationRequired, equipment list)
 - Shop order on pages: controlled by the `order` field in frontmatter (alphabetical, 1-12)
+- Multi-session Eventbrite classes: add a line like `Sessions: Oct 22, Oct 29, Nov 5` to the Eventbrite description (own line, any date format like `Nov 5` or `11/5`). Each date shows on the calendar at the event's time of day, labeled Day 1, Day 2, etc.
 - External links (Eventbrite, Slack, etc.): hardcoded in components and pages, see the spec for the full URL table
 
 ## Conventions
