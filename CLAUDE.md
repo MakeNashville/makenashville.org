@@ -14,7 +14,7 @@ If Node 22 isn't the default: `PATH="/opt/homebrew/opt/node@22/bin:$PATH" npm ru
 
 ## Architecture
 
-- **Astro 6** with static output, vanilla CSS, zero client-side JS (except third-party embeds)
+- **Astro 7** with static output, vanilla CSS, zero client-side JS (except third-party embeds)
 - **Content collections**: Shop data in `src/data/shops/*.md` with Zod schema in `src/content.config.ts`
 - **Styling**: CSS custom properties in `src/styles/global.css`, component-scoped styles via `<style>` tags
 - **Fonts**: Oswald (headings), Libre Franklin (body) via Google Fonts

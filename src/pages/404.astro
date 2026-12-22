@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title="Page Not Found - Make Nashville" description="This page doesn't exist. Find your way back to Make Nashville.">
+  <section class="section not-found">
+    <div class="container">
+      <h1>Page not found</h1>
+      <p>Measured twice, cut once, and still missed. This page doesn't exist or has moved.</p>
+      <ul role="list" class="not-found-links">
+        <li><a href={base}>Home</a></li>
+        <li><a href={`${base}our-space/`}>Our Space</a></li>
+        <li><a href={`${base}calendar/`}>Calendar</a></li>
+        <li><a href={`${base}get-involved/`}>Get Involved</a></li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    text-align: center;
+  }
+
+  .not-found h1 {
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .not-found-links {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-sm) var(--spacing-md);
+    margin-top: var(--spacing-md);
+  }
+
+  .not-found-links a {
+    text-decoration: underline;
+  }
+</style>
