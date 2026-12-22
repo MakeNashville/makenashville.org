@@ -6,8 +6,34 @@ import { getCollection } from 'astro:content';
 
 const shops = (await getCollection('shops')).sort((a, b) => a.data.order - b.data.order);
 const base = import.meta.env.BASE_URL;
+
+const orgSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  name: 'Make Nashville',
+  description: 'Nonprofit community makerspace in Nashville with 12,000 square feet of shops for woodworking, metal, ceramics, electronics, 3D printing, laser cutting, and more.',
+  url: Astro.site?.href,
+  logo: new URL(`${base}images/logo.webp`, Astro.site).href,
+  image: new URL(`${base}images/og-image.jpg`, Astro.site).href,
+  email: 'info@makenashville.org',
+  nonprofitStatus: 'Nonprofit501c3',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '620b Davidson St',
+    addressLocality: 'Nashville',
+    addressRegion: 'TN',
+    postalCode: '37213',
+    addressCountry: 'US',
+  },
+  sameAs: [
+    'https://www.instagram.com/makenashville/',
+    'https://github.com/MakeNashville/',
+    'https://www.eventbrite.com/o/make-nashville-9796500814',
+  ],
+};
 ---
 <BaseLayout title="Make Nashville - Nashville's Community Makerspace">
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(orgSchema)} />
   <div class="carousel" role="region" aria-label="Photos of Make Nashville shops">
     <input type="radio" name="carousel" id="slide-1" class="carousel-radio" checked aria-label="Slide 1: Woodshop" />
     <input type="radio" name="carousel" id="slide-2" class="carousel-radio" aria-label="Slide 2: Metal shop" />
