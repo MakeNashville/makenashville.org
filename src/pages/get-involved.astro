@@ -25,7 +25,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
           <div>
             <strong>Visit During Our Open House</strong>
             <p>Join us for our bi-weekly open house where you can tour all the workshops, meet current members, and see projects in progress.</p>
-            <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator" class="btn btn--primary">RSVP on Eventbrite</a>
+            <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator" data-umami-event="open-house-rsvp" data-umami-event-location="open-house" class="btn btn--primary">RSVP on Eventbrite</a>
           </div>
         </li>
         <li>
@@ -80,11 +80,11 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
         </div>
         <div class="contribute-card">
           <h3>Donate</h3>
-          <p>Support the space through monetary donations via our <a href="https://go.makenashville.org/sustaining">contribution page</a>, <a href="https://venmo.com/makenashville">Venmo</a>, or write a check to "Make Nashville." Physical donations of items must first go through an approval process that includes the shop captain. While we certainly appreciate the thought, we don't accept physical donations of equipment unless discussed with a board member, staff, or shop captain.</p>
+          <p>Support the space through monetary donations via our <a href="https://go.makenashville.org/sustaining" data-umami-event="donate" data-umami-event-method="contribution-page" data-umami-event-location="donations">contribution page</a>, <a href="https://venmo.com/makenashville" data-umami-event="donate" data-umami-event-method="venmo" data-umami-event-location="donations">Venmo</a>, or write a check to "Make Nashville." Physical donations of items must first go through an approval process that includes the shop captain. While we certainly appreciate the thought, we don't accept physical donations of equipment unless discussed with a board member, staff, or shop captain.</p>
         </div>
         <div class="contribute-card">
           <h3>Sponsor</h3>
-          <p>Companies and brands can support Make Nashville through cash, in-kind, or equipment sponsorships that directly fund our shops and keep tools accessible to the community. <a href={`${import.meta.env.BASE_URL}sponsors/`}>See our current sponsors</a> or email <a href="mailto:info@makenashville.org?subject=Sponsorship%20inquiry">info@makenashville.org</a> to discuss sponsoring the space.</p>
+          <p>Companies and brands can support Make Nashville through cash, in-kind, or equipment sponsorships that directly fund our shops and keep tools accessible to the community. <a href={`${import.meta.env.BASE_URL}sponsors/`}>See our current sponsors</a> or email <a href="mailto:info@makenashville.org?subject=Sponsorship%20inquiry" data-umami-event="email" data-umami-event-topic="sponsorship" data-umami-event-location="sponsorships">info@makenashville.org</a> to discuss sponsoring the space.</p>
         </div>
       </div>
     </div>
@@ -116,7 +116,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
         </details>
         <details class="faq-item">
           <summary>What if I cannot attend an Open House?</summary>
-          <p>Email <a href="mailto:info@makenashville.org">info@makenashville.org</a> to schedule a weekday tour.</p>
+          <p>Email <a href="mailto:info@makenashville.org" data-umami-event="email" data-umami-event-topic="tour" data-umami-event-location="faq">info@makenashville.org</a> to schedule a weekday tour.</p>
         </details>
         <details class="faq-item">
           <summary>How do I cancel or pause my membership?</summary>
@@ -124,7 +124,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
         </details>
         <details class="faq-item">
           <summary>Where can I find and register for workshops?</summary>
-          <p>All classes and workshops are listed on our <a href="https://www.eventbrite.com/o/make-nashville-9796500814">Eventbrite page</a>. Spaces fill quickly, so sign up early.</p>
+          <p>All classes and workshops are listed on our <a href="https://www.eventbrite.com/o/make-nashville-9796500814" data-umami-event="classes" data-umami-event-location="faq">Eventbrite page</a>. Spaces fill quickly, so sign up early.</p>
         </details>
         <details class="faq-item">
           <summary>Is parking available at Make Nashville?</summary>
@@ -136,7 +136,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
         </details>
         <details class="faq-item">
           <summary>Can I make a donation to Make Nashville?</summary>
-          <p>Yes! You can make monetary donations via our <a href="https://go.makenashville.org/sustaining">contribution page</a>, <a href="https://venmo.com/makenashville">Venmo</a>, or write a check to "Make Nashville." Physical donations of items must first go through an approval process with a shop captain.</p>
+          <p>Yes! You can make monetary donations via our <a href="https://go.makenashville.org/sustaining" data-umami-event="donate" data-umami-event-method="contribution-page" data-umami-event-location="faq">contribution page</a>, <a href="https://venmo.com/makenashville" data-umami-event="donate" data-umami-event-method="venmo" data-umami-event-location="faq">Venmo</a>, or write a check to "Make Nashville." Physical donations of items must first go through an approval process with a shop captain.</p>
         </details>
         <details class="faq-item">
           <summary>Are guests allowed in the makerspace?</summary>
@@ -151,7 +151,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
           <p>Dogs are allowed in the makerspace. If any member is made uncomfortable by their behavior, the owner may be asked to remove their dog from the makerspace.</p>
         </details>
       </div>
-      <p class="faq-contact">Still have questions? Email us at <a href="mailto:info@makenashville.org">info@makenashville.org</a> or attend an open house.</p>
+      <p class="faq-contact">Still have questions? Email us at <a href="mailto:info@makenashville.org" data-umami-event="email" data-umami-event-topic="general" data-umami-event-location="faq">info@makenashville.org</a> or attend an open house.</p>
     </div>
   </section>
 
@@ -160,7 +160,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
     <div id="map" class="map-embed" role="img" aria-label="Map showing Make Nashville location at 620b Davidson St, Nashville, TN 37213"></div>
     <div class="container">
       <p class="map-address">
-        <a href="https://www.google.com/maps/search/?api=1&query=Make+Nashville+620b+Davidson+St+Nashville+TN+37213" aria-label="Get directions to Make Nashville (opens Google Maps)">
+        <a href="https://www.google.com/maps/search/?api=1&query=Make+Nashville+620b+Davidson+St+Nashville+TN+37213" data-umami-event="directions" data-umami-event-location="map" aria-label="Get directions to Make Nashville (opens Google Maps)">
           620b Davidson St, Nashville, TN 37213
         </a>
       </p>
@@ -170,7 +170,7 @@ const openAccess = shops.filter(s => !s.data.orientationRequired);
   <section class="section cta-section">
     <div class="container">
       <h2>Ready to make something?</h2>
-      <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator" class="btn btn--primary">Visit Us</a>
+      <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator" data-umami-event="open-house-rsvp" data-umami-event-location="bottom-cta" class="btn btn--primary">Visit Us</a>
     </div>
   </section>
 </BaseLayout>
