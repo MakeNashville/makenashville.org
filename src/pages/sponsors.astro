@@ -55,7 +55,7 @@ const sponsors = [
       <ul class="sponsor-grid" role="list">
         {sponsors.map(sponsor => (
           <li class="sponsor-card">
-            <a href={sponsor.url} rel="noopener" target="_blank" aria-label={`${sponsor.name} (opens in new tab)`}>
+            <a href={sponsor.url} data-umami-event="sponsor" data-umami-event-name={sponsor.name} rel="noopener" target="_blank" aria-label={`${sponsor.name} (opens in new tab)`}>
               <img
                 src={`${base}images/sponsors/${sponsor.image}`}
                 alt={`${sponsor.name} logo`}
@@ -76,7 +76,7 @@ const sponsors = [
       <h2>Become a sponsor</h2>
       <p>Your sponsorship directly funds the tools and shop upkeep that enable our space to be open to makers across Nashville. We welcome cash, in-kind, and equipment sponsorships from companies who share our mission of making creative tools accessible.</p>
       <p>We can also provide feedback on in-development equipment, collecting user research from our 700+ person, diverse member base.</p>
-      <a href="mailto:info@makenashville.org?subject=Sponsorship%20inquiry" class="btn btn--primary">Email us about sponsorship</a>
+      <a href="mailto:info@makenashville.org?subject=Sponsorship%20inquiry" data-umami-event="email" data-umami-event-topic="sponsorship" data-umami-event-location="bottom-cta" class="btn btn--primary">Email us about sponsorship</a>
     </div>
   </section>
 </BaseLayout>

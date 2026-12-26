@@ -5,28 +5,28 @@ const base = import.meta.env.BASE_URL;
   <div class="container footer-grid">
     <div class="footer-info">
       <p class="footer-address">620b Davidson St, Nashville, TN 37213</p>
-      <p><a href="mailto:info@makenashville.org">info@makenashville.org</a></p>
-      <p class="footer-openhouse">Join us at our open house <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator">every two weeks, alternating Wednesdays and Fridays at 6 PM</a>, to see the space and sign up for membership.</p>
+      <p><a href="mailto:info@makenashville.org" data-umami-event="email" data-umami-event-topic="general" data-umami-event-location="footer">info@makenashville.org</a></p>
+      <p class="footer-openhouse">Join us at our open house <a href="https://www.eventbrite.com/e/165415485169?aff=oddtdtcreator" data-umami-event="open-house-rsvp" data-umami-event-location="footer">every two weeks, alternating Wednesdays and Fridays at 6 PM</a>, to see the space and sign up for membership.</p>
     </div>
 
     <nav class="footer-nav" aria-label="Footer navigation">
       <ul role="list">
-        <li><a href="https://www.eventbrite.com/o/make-nashville-9796500814">Classes</a></li>
+        <li><a href="https://www.eventbrite.com/o/make-nashville-9796500814" data-umami-event="classes" data-umami-event-location="footer">Classes</a></li>
         <li><a href={`${base}our-space/`}>Our Space</a></li>
         <li><a href={`${base}history/`}>Our History</a></li>
         <li><a href={`${base}get-involved/`}>Pricing</a></li>
         <li><a href={`${base}sponsors/`}>Sponsors</a></li>
-        <li><a href="https://makenashville.slack.com">Slack</a></li>
-        <li><a href="https://go.makenashville.org/sustaining">Donate</a></li>
-        <li><a href="mailto:info@makenashville.org">Contact</a></li>
+        <li><a href="https://makenashville.slack.com" data-umami-event="slack" data-umami-event-location="footer">Slack</a></li>
+        <li><a href="https://go.makenashville.org/sustaining" data-umami-event="donate" data-umami-event-method="contribution-page" data-umami-event-location="footer">Donate</a></li>
+        <li><a href="mailto:info@makenashville.org" data-umami-event="email" data-umami-event-topic="general" data-umami-event-location="footer">Contact</a></li>
       </ul>
     </nav>
 
     <nav class="footer-social" aria-label="Social media links">
       <ul role="list">
-        <li><a href="https://www.instagram.com/makenashville/" aria-label="Make Nashville on Instagram">Instagram</a></li>
-        <li><a href="https://github.com/MakeNashville/" aria-label="Make Nashville on GitHub">GitHub</a></li>
-        <li><a href="https://venmo.com/makenashville" aria-label="Make Nashville on Venmo">Venmo</a></li>
+        <li><a href="https://www.instagram.com/makenashville/" data-umami-event="social" data-umami-event-network="instagram" data-umami-event-location="footer" aria-label="Make Nashville on Instagram">Instagram</a></li>
+        <li><a href="https://github.com/MakeNashville/" data-umami-event="social" data-umami-event-network="github" data-umami-event-location="footer" aria-label="Make Nashville on GitHub">GitHub</a></li>
+        <li><a href="https://venmo.com/makenashville" data-umami-event="donate" data-umami-event-method="venmo" data-umami-event-location="footer" aria-label="Make Nashville on Venmo">Venmo</a></li>
       </ul>
     </nav>
   </div>
